@@ -5,12 +5,16 @@ edition = "2024"
 rust-version = "1.99"
 license = "MIT"
 description = "XSS Protection for Laravel Rust: middleware that sanitizes request input against cross-site scripting"
+authors = ["Pascal Baljet <pascal@protone.media>"]
 documentation = "https://protone.media/open-source-docs/laravel-xss-protection/introduction"
 repository = "https://github.com/protonemedia/laravel-rust-xss-protection"
 readme = "README.md"
 keywords = ["laravel", "xss", "security", "middleware", "sanitization"]
 categories = ["web-programming", "web-programming::http-server"]
 include = ["/src", "/build.rs", "/README.md", "/LICENSE.md", "/CHANGELOG.md"]
+
+[package.metadata.docs.rs]
+all-features = true
 
 [lib]
 name = "xss_protection"
