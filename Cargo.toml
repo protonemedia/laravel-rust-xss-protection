@@ -10,7 +10,7 @@ repository = "https://github.com/protonemedia/laravel-rust-xss-protection"
 readme = "README.md"
 keywords = ["laravel", "xss", "security", "middleware", "sanitization"]
 categories = ["web-programming", "web-programming::http-server"]
-include = ["/src", "/README.md", "/LICENSE.md", "/CHANGELOG.md"]
+include = ["/src", "/build.rs", "/README.md", "/LICENSE.md", "/CHANGELOG.md"]
 
 [lib]
 name = "xss_protection"

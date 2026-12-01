@@ -50,6 +50,17 @@ function siteHead(entries) {
     return remoteFonts ? [...entries, ...inertiaUiFontHead] : entries
 }
 
+// tests/documentation.rs compiles each Rust example with its `# ` setup lines, as rustdoc does.
+// Remove them before the site and the LLM exports read the page.
+const hideRustSetupLines = {
+    name: 'hide-rust-setup-lines',
+    enforce: 'pre',
+    transform(code, id) {
+        if (!id.endsWith('.md')) return null
+        return code.replace(/^```rust.*\n[\s\S]*?^```/gm, (fence) => fence.replace(/^#( .*)?\n/gm, ''))
+    },
+}
+
 const sectionBySlug = new Map(
     docsSections.flatMap((section) => section.items.map(({ link }) => [link.slice(1), { name: section.name, url: `${SITE_URL}${section.canonicalPath}` }])),
 )
@@ -118,6 +129,6 @@ export default defineConfig({
     },
     transformPageData,
     vite: {
-        plugins: [llmstxt(), tailwindcss()],
+        plugins: [hideRustSetupLines, llmstxt(), tailwindcss()],
     },
 })

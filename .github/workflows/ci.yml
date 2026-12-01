@@ -30,11 +30,6 @@ jobs:
       - name: Check formatting
         run: cargo fmt --all -- --check
 
-      - name: Check generated docs examples
-        run: |
-          python3 scripts/extract-docs-examples.py
-          git diff --exit-code tests/docs_examples.rs
-
       - uses: Swatinem/rust-cache@v2
         with:
           cache-on-failure: true
