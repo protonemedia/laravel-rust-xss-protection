@@ -99,11 +99,6 @@ let app = crate::builder().with_routing(|routing, _| { routing.web(routes); }).c
             run += 'app.post("/account").await.assert_ok().assert_see("stored");'
         return code + "\n\n" + test(run)
 
-    if "pub fn clean_input()" in code:
-        return code + "\n\n" + test(
-            "crate::builder().with_middleware(|middleware, _| { middleware.append(clean_input()); }).create();"
-        )
-
     # Standalone cleaner examples contain their own executable assertions.
     if "assert" in code:
         return test(code)

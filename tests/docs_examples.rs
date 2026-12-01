@@ -308,17 +308,15 @@ mod docs_example_12 {
 mod docs_example_13 {
     #[tokio::test]
     async fn runs() {
-        use xss_protection::AntiXss;
+        let input = "Hello <script>alert('hi')</script>world";
+        let output = xss_protection::clean(input);
 
-        let anti_xss = AntiXss::new();
-        let output = anti_xss.clean("Hello <script>alert('hi')</script>world");
-
-        assert!(anti_xss.is_xss("Hello <script>alert('hi')</script>world"));
+        assert_ne!(output, input);
         assert_eq!(output, "Hello world");
     }
 }
 
-// docs/usage/cleaning-strings.md:58
+// docs/usage/cleaning-strings.md:56
 mod docs_example_14 {
     #[tokio::test]
     async fn runs() {
@@ -460,18 +458,27 @@ mod docs_example_21 {
 
 // docs/usage/skipping.md:121
 mod docs_example_22 {
+    // src/routes/web.rs
+    use laravel::routing::Router;
     use xss_protection::XssCleanInput;
 
-    pub fn clean_input() -> XssCleanInput {
-        XssCleanInput::except(["bio", "post.body"])
+    use crate::http::accounts;
+
+    pub fn routes(route: &mut Router) {
+        route
+            .post("/account", accounts::store)
+            .middleware(XssCleanInput::except(["bio", "post.body"]));
     }
 
     #[tokio::test]
     async fn runs() {
-        crate::builder()
-            .with_middleware(|middleware, _| {
-                middleware.append(clean_input());
+        use laravel::testing::MakesHttpRequests;
+
+        let app = crate::builder()
+            .with_routing(|routing, _| {
+                routing.web(routes);
             })
             .create();
+        app.post("/account").await.assert_ok().assert_see("stored");
     }
 }

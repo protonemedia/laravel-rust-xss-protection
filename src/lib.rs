@@ -5,7 +5,8 @@
 //! - [`XssProtection`] is its config section, which [`XssProtectionServiceProvider`] reads from
 //!   the environment.
 //! - [`AntiXss`] is the cleaner, which follows the rules of
-//!   [voku/anti-xss](https://github.com/voku/anti-xss). [`clean`] runs it on any string.
+//!   [voku/anti-xss](https://github.com/voku/anti-xss). [`clean`] cleans any string as the
+//!   middleware cleans a field.
 //! - [`TemplateTags`] strips configured template tags such as `{{ name }}`.
 //! - [`MaliciousInputFound`] is the event the middleware may dispatch.
 //!
@@ -27,21 +28,29 @@ pub use crate::middleware::XssCleanInput;
 pub use crate::provider::XssProtectionServiceProvider;
 pub use crate::template_tags::TemplateTags;
 
-/// Removes cross-site scripting from a string, such as a field of an import or a queued job.
+/// Cleans a string as [`XssCleanInput`] cleans a field, such as a field of an import or a queued
+/// job.
 ///
-/// Inside a running application, the cleaner uses the evil attributes, evil tags, and replacement
-/// of the [`XssProtection`] section. Outside one, or without the section, it uses
-/// [`AntiXss::new`]. With the defaults, benign text comes back unchanged.
+/// The string loses its XSS, its invisible control characters, and its template tags, unless
+/// the configuration allows them. Inside a running application, the [`XssProtection`] section
+/// supplies the cleaner's settings and the template tags. Outside one, or without the section,
+/// the defaults apply. Benign text comes back unchanged, so a changed string held something the
+/// middleware would have cleaned.
 ///
 /// ```
 /// assert_eq!(xss_protection::clean("Hello <script>alert('hi')</script>world"), "Hello world");
+/// assert_eq!(xss_protection::clean("Hi {{ name }}!"), "Hi !");
 /// assert_eq!(xss_protection::clean("Tom & Jerry"), "Tom & Jerry");
 /// ```
 #[must_use]
 pub fn clean(input: &str) -> String {
-    let anti_xss = laravel::context::Context::current()
-        .and_then(|_| laravel::config().get::<XssProtection>().map(XssProtection::anti_xss))
-        .unwrap_or_default();
+    let config = laravel::context::Context::current().map(|_| laravel::config());
 
-    anti_xss.clean(input)
+    match config.as_ref().and_then(|config| config.get::<XssProtection>()) {
+        Some(section) => {
+            let template_tags = (!section.allow_template_tags).then_some(&section.template_tags);
+            middleware::clean_string(&section.anti_xss(), template_tags, input)
+        }
+        None => middleware::clean_string(&AntiXss::new(), Some(&TemplateTags::default()), input),
+    }
 }

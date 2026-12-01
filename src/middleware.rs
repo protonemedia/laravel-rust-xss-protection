@@ -518,17 +518,25 @@ impl InputCleaner {
 
     /// The cleaned string, or `None` when the string is clean.
     fn clean_string(&self, value: &str) -> Option<String> {
-        let cleaned = self.anti_xss.inspect(value);
-        let mut output = cleaned.output;
-        if !cleaned.xss_found {
-            output = remove_control_characters(&output, true, true);
-        }
-        if let Some(template_tags) = &self.template_tags {
-            output = template_tags.clean(&output);
-        }
+        let output = clean_string(&self.anti_xss, self.template_tags.as_ref(), value);
 
         (output != value).then_some(output)
     }
+}
+
+/// Cleans one string as the middleware cleans a field: XSS first, then the control characters of
+/// a string without XSS, then the template tags, unless they're allowed.
+pub(crate) fn clean_string(anti_xss: &AntiXss, template_tags: Option<&TemplateTags>, value: &str) -> String {
+    let cleaned = anti_xss.inspect(value);
+    let mut output = cleaned.output;
+    if !cleaned.xss_found {
+        output = remove_control_characters(&output, true, true);
+    }
+    if let Some(template_tags) = template_tags {
+        output = template_tags.clean(&output);
+    }
+
+    output
 }
 
 fn each_leaf(input: &Map<String, Value>, visit: &mut impl FnMut(&str, &Value)) {

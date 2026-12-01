@@ -11,7 +11,7 @@ use laravel::routing::Router;
 use laravel::testing::prelude::*;
 use laravel::validation::Valid;
 use serde_json::{Map, Value, json};
-use xss_protection::{MaliciousInputFound, XssCleanInput, XssProtection, XssProtectionServiceProvider};
+use xss_protection::{MaliciousInputFound, TemplateTags, XssCleanInput, XssProtection, XssProtectionServiceProvider};
 
 const MALICIOUS: &str = "test<script>script</script>";
 
@@ -576,9 +576,71 @@ async fn the_clean_function_uses_the_configured_cleaner(app: Application) {
         .assert_ok()
         .assert_see("hey [removed]");
 
-    // Outside the application, such as on a thread of its own, the default cleaner applies.
-    let outside = std::thread::spawn(|| xss_protection::clean("hey <script>alert(1)</script>"));
-    assert_eq!(outside.join().unwrap(), "hey ");
+    // Outside the application, such as on a thread of its own, the defaults apply, template tags included.
+    let outside = std::thread::spawn(|| {
+        (
+            xss_protection::clean("hey <script>alert(1)</script>"),
+            xss_protection::clean("Hi {{ name }}!"),
+        )
+    });
+    assert_eq!(outside.join().unwrap(), ("hey ".to_owned(), "Hi !".to_owned()));
+}
+
+/// The middleware's `/echo` route and a `/clean` route that runs `clean` on the raw `bio` field.
+fn app_comparing_clean(configure: impl Fn(&mut XssProtection) + Send + Sync + 'static) -> Application {
+    installed(XssCleanInput::new())
+        .with_config(move |config, _| configure(config.section_mut::<XssProtection>()))
+        .with_routing(|routing, _| {
+            routing.routes(|route: &mut Router| {
+                route.post("/clean", async |request: Request| -> laravel::Result<Json<Value>> {
+                    let input: Map<String, Value> = request.parse()?;
+                    Ok(Json(
+                        json!({ "bio": xss_protection::clean(input["bio"].as_str().unwrap_or_default()) }),
+                    ))
+                });
+            });
+        })
+        .create()
+}
+
+#[laravel::test]
+async fn the_clean_function_cleans_like_the_middleware() {
+    let app = app_comparing_clean(|xss| xss.completely_replace_malicious_input = false);
+
+    for (input, cleaned) in [
+        (MALICIOUS, "test"),
+        ("Hi {{ name }}!", "Hi !"),
+        ("{!! $bio !!} and more", " and more"),
+        ("Hello\u{0}World", "HelloWorld"),
+        ("tab\tkept", "tab\tkept"),
+        ("Tom & Jerry", "Tom & Jerry"),
+    ] {
+        app.post("/echo")
+            .json(json!({ "bio": input }))
+            .await
+            .assert_json_path("input.bio", cleaned);
+        app.post("/clean")
+            .json(json!({ "bio": input }))
+            .await
+            .assert_json_path("bio", cleaned);
+    }
+}
+
+#[laravel::test]
+async fn the_clean_function_follows_the_template_tag_config() {
+    let allowed = app_comparing_clean(|xss| xss.allow_template_tags = true);
+    allowed
+        .post("/clean")
+        .json(json!({ "bio": "Hi {{ name }}!" }))
+        .await
+        .assert_json_path("bio", "Hi {{ name }}!");
+
+    let blade = app_comparing_clean(|xss| xss.template_tags = TemplateTags::blade());
+    blade
+        .post("/clean")
+        .json(json!({ "bio": "{% if admin %}Hi {{ name }}!" }))
+        .await
+        .assert_json_path("bio", "{% if admin %}Hi !");
 }
 
 // The scenarios of the docs' examples, asserted through requests.

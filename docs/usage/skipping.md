@@ -119,13 +119,17 @@ class CleanInput extends XssCleanInput
 ```
 
 ```rust [Laravel Rust]
+// src/routes/web.rs
+use laravel::routing::Router;
 use xss_protection::XssCleanInput;
 
-pub fn clean_input() -> XssCleanInput {
-    XssCleanInput::except(["bio", "post.body"])
+use crate::http::accounts;
+
+pub fn routes(route: &mut Router) {
+    route.post("/account", accounts::store).middleware(XssCleanInput::except(["bio", "post.body"]));
 }
 ```
 
 :::
 
-Register the `App\Http\Middleware\CleanInput` class wherever you'd register `XssCleanInput`. You may register the middleware that `clean_input` returns the same way. A key in the list must match the full dot-notation key, so `post` doesn't skip `post.body`.
+On Laravel PHP, register the `App\Http\Middleware\CleanInput` class wherever you'd register `XssCleanInput`. On Laravel Rust, `XssCleanInput::except` returns the middleware itself, so you may register it on a route or globally. A key in the list must match the full dot-notation key, so `post` doesn't skip `post.body`.

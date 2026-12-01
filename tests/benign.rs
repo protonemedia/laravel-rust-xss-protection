@@ -92,6 +92,16 @@ fn vokus_false_positives_are_kept_for_fidelity() {
 }
 
 #[test]
+fn benign_text_survives_the_clean_function() {
+    for (input, _, flagged_by_php) in cases() {
+        if flagged_by_php || input.contains("{{") {
+            continue;
+        }
+        assert_eq!(xss_protection::clean(&input), input, "{input:?}");
+    }
+}
+
+#[test]
 fn benign_text_survives_template_tag_cleaning() {
     let tags = TemplateTags::default();
 
