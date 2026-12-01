@@ -1,14 +1,25 @@
 import { createInertiaUiTheme } from '@inertiaui/docs-theme'
-import { useRoute } from 'vitepress'
+import { useRoute, withBase } from 'vitepress'
 import DefaultTheme from 'vitepress/theme'
 import { h } from 'vue'
 
-import BetaBanner from './BetaBanner.vue'
 import './custom.css'
 import '@inertiaui/docs-theme/base.css'
 
+// Every page opens with a banner saying the Laravel Rust package is in beta.
+const Layout = () =>
+    h(DefaultTheme.Layout, null, {
+        'layout-top': () =>
+            h('div', { class: 'beta-banner', role: 'note' }, [
+                h('strong', 'Beta'),
+                h('span', 'XSS Protection for Laravel Rust is in beta.'),
+                h('span', { class: 'beta-banner-detail' }, 'Releases before 1.0 may include breaking changes.'),
+                h('a', { href: withBase('/requirements#beta') }, 'Release status'),
+            ]),
+    })
+
 export default createInertiaUiTheme(DefaultTheme, {
     codeGroupStorageKey: 'laravelXssProtectionCodeGroupTab',
-    Layout: () => h(DefaultTheme.Layout, null, { 'layout-top': () => h(BetaBanner) }),
+    Layout,
     useRoute,
 })
