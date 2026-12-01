@@ -1,0 +1,41 @@
+[package]
+name = "laravel-rust-xss-protection"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+license = "MIT"
+description = "XSS Protection for Laravel Rust: middleware that sanitizes request input against cross-site scripting"
+publish = false
+
+[lib]
+name = "xss_protection"
+
+[dependencies]
+laravel = { package = "laravel-rust", version = "0.1", default-features = false }
+fancy-regex = "0.16"
+form_urlencoded = "1"
+futures-util = "0.3"
+http-body-util = "0.1"
+multer = "3"
+regex = "1"
+serde_json = "1"
+
+[dev-dependencies]
+serde_json = "1"
+serde = { version = "1", features = ["derive"] }
+tracing = "0.1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+
+# The cleaner's patterns are large; optimizing the regex crates keeps debug builds and tests fast.
+[profile.dev.package.regex-automata]
+opt-level = 3
+
+[profile.dev.package.regex-syntax]
+opt-level = 3
+
+[profile.dev.package.fancy-regex]
+opt-level = 3
+
+# The voku corpus test cleans a few megabytes of HTML.
+[profile.dev.package.laravel-rust-xss-protection]
+opt-level = 2

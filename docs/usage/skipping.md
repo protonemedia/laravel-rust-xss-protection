@@ -1,0 +1,131 @@
+---
+title: Skipping Requests and Keys
+description: Exclude requests and input keys from XSS cleaning with callbacks, or list the keys to leave alone, in Laravel PHP and Laravel Rust.
+---
+
+# Skipping Requests and Keys
+
+## Skipping Requests
+
+A global middleware runs on every request, including the ones that should keep their input as it is. You may exclude requests with a callback that receives the request. On Laravel PHP, pass it to the static `skipWhen` method in `AppServiceProvider::boot`. On Laravel Rust, pass it to the `skip_when` method of the registration:
+
+::: code-group
+
+```php [Laravel PHP]
+use Illuminate\Http\Request;
+use ProtoneMedia\LaravelXssProtection\Middleware\XssCleanInput;
+
+XssCleanInput::skipWhen(function (Request $request) {
+    return $request->is('admin/*');
+});
+```
+
+```rust [Laravel Rust]
+// src/app.rs
+use laravel::Application;
+use xss_protection::XssCleanInput;
+
+Application::configure().with_middleware(|middleware, _| {
+    middleware.append(XssCleanInput::new().skip_when(|request| request.resembles("admin/*")));
+})
+```
+
+:::
+
+The PHP callback applies to every `XssCleanInput` in the application. The Rust callback applies to the registration it's given to. Both match a path such as `/admin/users`.
+
+## Skipping Keys
+
+Keys use "dot" notation for nested input, such as `address.line_1`, or `tags.0` for the first item of `tags[]`. You may skip keys with a callback, or list them.
+
+### Password Fields
+
+On Laravel PHP, the password fields are cleaned like any other field. To leave them alone, exclude their keys with the static `skipKeyWhen` method, which receives the key, the value, and the request. On Laravel Rust, the top-level `password`, `password_confirmation`, and `current_password` fields are already left alone. A nested field such as `account.password` is cleaned on both frameworks unless you skip it.
+
+::: code-group
+
+```php [Laravel PHP]
+use Illuminate\Http\Request;
+use ProtoneMedia\LaravelXssProtection\Middleware\XssCleanInput;
+
+XssCleanInput::skipKeyWhen(function (string $key, $value, Request $request) {
+    return in_array($key, [
+        'current_password',
+        'password',
+        'password_confirmation',
+    ], true);
+});
+```
+
+```rust [Laravel Rust]
+// src/app.rs
+use laravel::Application;
+use xss_protection::XssCleanInput;
+
+Application::configure().with_middleware(|middleware, _| {
+    middleware.append(XssCleanInput::new());
+})
+```
+
+:::
+
+### Skipping Keys by Callback {#skipping-keys-by-callback}
+
+To decide per key, pass a callback that receives the key, the value, and the request. For example, this callback leaves every field whose key ends in `_html` alone:
+
+::: code-group
+
+```php [Laravel PHP]
+use Illuminate\Http\Request;
+use ProtoneMedia\LaravelXssProtection\Middleware\XssCleanInput;
+
+XssCleanInput::skipKeyWhen(function (string $key, $value, Request $request) {
+    return str_ends_with($key, '_html');
+});
+```
+
+```rust [Laravel Rust]
+// src/app.rs
+use laravel::Application;
+use xss_protection::XssCleanInput;
+
+Application::configure().with_middleware(|middleware, _| {
+    middleware.append(XssCleanInput::new().skip_key_when(|key, _value, _request| key.ends_with("_html")));
+})
+```
+
+:::
+
+On Laravel Rust, the callback receives the value as a `serde_json::Value`. A file that the [upload check](/configuration/file-uploads) finds has the value `null`. The callback needs every value before your handler runs, so the middleware reads the request's body first.
+
+### Listing Keys
+
+You don't need a callback for a fixed set of keys. On Laravel PHP, extend the middleware and list the keys in its `$exceptKeys` property. On Laravel Rust, pass them to the `except` constructor, as you would to the framework's `TrimStrings::except`:
+
+::: code-group
+
+```php [Laravel PHP]
+namespace App\Http\Middleware;
+
+use ProtoneMedia\LaravelXssProtection\Middleware\XssCleanInput;
+
+class CleanInput extends XssCleanInput
+{
+    protected $exceptKeys = [
+        'bio',
+        'post.body',
+    ];
+}
+```
+
+```rust [Laravel Rust]
+use xss_protection::XssCleanInput;
+
+pub fn clean_input() -> XssCleanInput {
+    XssCleanInput::except(["bio", "post.body"])
+}
+```
+
+:::
+
+Register the `App\Http\Middleware\CleanInput` class wherever you'd register `XssCleanInput`. You may register the middleware that `clean_input` returns the same way. A key in the list must match the full dot-notation key, so `post` doesn't skip `post.body`.

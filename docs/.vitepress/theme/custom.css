@@ -1,0 +1,16 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@source '../../**/*.{md,vue,js}';
+
+/* Protone Media's block mark has very dark lower faces (#080F22 / #203C88) that sink into the dark background.
+   Lift it slightly in dark mode, without redrawing the mark. */
+.dark .VPNavBarTitle .logo {
+    filter: brightness(1.3) drop-shadow(0 0 1px rgb(134 175 255 / 0.45));
+}
+
+/* Room for the beta banner above the navigation bar. VitePress offsets the nav and sidebar by this height. */
+:root {
+    --vp-layout-top-height: 2.25rem;
+}
