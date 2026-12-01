@@ -1,0 +1,15 @@
+# Changelog
+
+All notable changes to `laravel-xss-protection` will be documented in this file.
+
+## 0.1.0-beta.1 - Unreleased
+
+The first beta of XSS Protection for Laravel Rust. Releases before 1.0 may include breaking changes to its API.
+
+* Clean query, form, JSON, and multipart input with the `XssCleanInput` middleware, on a route or on every request, using the cleaning rules of voku/anti-xss.
+* Skip requests with `skip_when`, and skip keys with the `except` constructor or `skip_key_when`. The top-level password fields are always left alone.
+* Replace malicious input with `null` or with the cleaned string, terminate the request with a `403`, or dispatch the queueable `MaliciousInputFound` event.
+* Disallow file uploads.
+* Strip MiniJinja and Blade template tags from input, or configure your own pairs with `TemplateTags`.
+* Configure everything in the `XssProtection` section or with `XSS_PROTECTION_*` environment variables, and override the options for one registration.
+* Clean any string as the middleware cleans a field with `xss_protection::clean`, or build a cleaner with settings of its own with `AntiXss`.

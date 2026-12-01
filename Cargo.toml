@@ -1,11 +1,16 @@
 [package]
-name = "laravel-rust-xss-protection"
-version = "0.1.0"
+name = "laravel-xss-protection"
+version = "0.1.0-beta.1"
 edition = "2024"
 rust-version = "1.99"
 license = "MIT"
 description = "XSS Protection for Laravel Rust: middleware that sanitizes request input against cross-site scripting"
-publish = false
+documentation = "https://protone.media/open-source-docs/laravel-xss-protection/introduction"
+repository = "https://github.com/protonemedia/laravel-rust-xss-protection"
+readme = "README.md"
+keywords = ["laravel", "xss", "security", "middleware", "sanitization"]
+categories = ["web-programming", "web-programming::http-server"]
+include = ["/src", "/README.md", "/LICENSE.md", "/CHANGELOG.md"]
 
 [lib]
 name = "xss_protection"
@@ -37,5 +42,5 @@ opt-level = 3
 opt-level = 3
 
 # The voku corpus test cleans a few megabytes of HTML.
-[profile.dev.package.laravel-rust-xss-protection]
+[profile.dev.package.laravel-xss-protection]
 opt-level = 2

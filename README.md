@@ -5,15 +5,27 @@
 
 XSS Protection for Laravel Rust is middleware that protects your application against cross-site scripting (XSS). It sanitizes request input with the cleaning rules of voku/anti-xss, and it strips template tags such as `{{ name }}` from input as well.
 
-The package supports Laravel PHP and Laravel Rust. This repository holds the Laravel Rust crate, `laravel-rust-xss-protection`. The Laravel PHP package is [`protonemedia/laravel-xss-protection`](https://github.com/protonemedia/laravel-xss-protection).
+The package supports Laravel PHP and Laravel Rust. This repository holds the Laravel Rust crate, `laravel-xss-protection`. The Laravel PHP package is [`protonemedia/laravel-xss-protection`](https://github.com/protonemedia/laravel-xss-protection).
 
 You may find the documentation at [https://protone.media/open-source-docs/laravel-xss-protection](https://protone.media/open-source-docs/laravel-xss-protection).
+
+## Installation
+
+```bash
+cargo add laravel-xss-protection@0.1.0-beta.1
+```
+
+The package requires Rust 1.99 or higher and Laravel Rust 0.1. Its library is named `xss_protection`. Register the `XssProtectionServiceProvider` and add the `XssCleanInput` middleware as the [installation guide](https://protone.media/open-source-docs/laravel-xss-protection/installation) describes.
 
 ## Sponsor Us
 
 [<img src="https://inertiaui.com/visit-card.jpg" />](https://inertiaui.com/inertia-table?utm_source=github&utm_campaign=laravel-xss-protection)
 
 ❤️ We proudly support the community by developing Laravel packages and giving them away for free. Please consider [sponsoring the maintenance and development](https://github.com/sponsors/pascalbaljet) when this package saves you time or you rely on it professionally, and check out our premium package: [Inertia Table](https://inertiaui.com/inertia-table?utm_source=github&utm_campaign=laravel-xss-protection). Keeping track of issues and pull requests takes time, but we're happy to help!
+
+## Changelog
+
+Please see [CHANGELOG](CHANGELOG.md) for more information on what has changed recently.
 
 ## Testing
 

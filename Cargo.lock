@@ -1973,8 +1973,20 @@ dependencies = [
 ]
 
 [[package]]
-name = "laravel-rust-xss-protection"
-version = "0.1.0"
+name = "laravel-vite-rust"
+version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "45ab6914d5afe7eb6d2e656ea90f3ff4156bbfba9fc891f3e5009f2fa98540dc"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tracing",
+]
+
+[[package]]
+name = "laravel-xss-protection"
+version = "0.1.0-beta.1"
 dependencies = [
  "fancy-regex",
  "form_urlencoded",
@@ -1986,18 +1998,6 @@ dependencies = [
  "serde",
  "serde_json",
  "tokio",
- "tracing",
-]
-
-[[package]]
-name = "laravel-vite-rust"
-version = "0.1.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "45ab6914d5afe7eb6d2e656ea90f3ff4156bbfba9fc891f3e5009f2fa98540dc"
-dependencies = [
- "serde",
- "serde_json",
- "thiserror",
  "tracing",
 ]
 

@@ -9,8 +9,8 @@ Laravel XSS Protection supports Laravel PHP and Laravel Rust, and both clean inp
 
 | Area | Laravel PHP | Laravel Rust |
 | --- | --- | --- |
-| [Release status](/requirements#beta) | Stable, at version 1.x. | Beta, at version 0.x. The API may change in any 0.x release. |
-| [Installation](/installation) | `composer require protonemedia/laravel-xss-protection`. Laravel discovers the service provider. | `cargo add laravel-rust-xss-protection`, and register `XssProtectionServiceProvider` in `src/app.rs`. |
+| [Release status](/requirements#beta) | Stable, at version 1.x. | Beta, at version 0.1.0-beta.1. The API may change in any 0.x release. |
+| [Installation](/installation) | `composer require protonemedia/laravel-xss-protection`. Laravel discovers the service provider. | `cargo add laravel-xss-protection@0.1.0-beta.1`, and register `XssProtectionServiceProvider` in `src/app.rs`. |
 | [Configuration](/installation#configuration) | The `config/xss-protection.php` file, with the package's defaults until you publish and edit it. | The `XssProtection` section, changed in `with_config` or with `XSS_PROTECTION_*` environment variables. Builder methods on the middleware override it for one registration. |
 | [Registering](/usage/middleware) | `->middleware(XssCleanInput::class)` on a route, or the global middleware. | `.middleware(XssCleanInput::new())` on a route, or `middleware.append` in `with_middleware`. `replace` and `remove` change a registration later. |
 | [Skipping requests and keys](/usage/skipping) | The static `skipWhen` and `skipKeyWhen` callbacks apply to every instance. A subclass lists keys in `$exceptKeys`. | The `skip_when` and `skip_key_when` callbacks apply to their registration. The `except` constructor lists keys. |
