@@ -1,53 +1,129 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
-  pull_request:
+    push:
+        branches: [main]
+    pull_request:
 
 permissions:
-  contents: read
+    contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  CARGO_TERM_COLOR: always
-  CARGO_INCREMENTAL: 0
+    CARGO_TERM_COLOR: always
+    CARGO_INCREMENTAL: 0
 
 jobs:
-  lint:
-    name: Lint
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
+    lint:
+        name: Lint
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
 
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
+            - uses: dtolnay/rust-toolchain@stable
+              with:
+                  components: rustfmt, clippy
 
-      - name: Check formatting
-        run: cargo fmt --all -- --check
+            - name: Check formatting
+              run: cargo fmt --check
 
-      - uses: Swatinem/rust-cache@v2
-        with:
-          cache-on-failure: true
+            - uses: Swatinem/rust-cache@v2
+              with:
+                  cache-on-failure: true
 
-      - name: Clippy
-        run: cargo clippy --locked --all-targets --all-features -- -D warnings
+            - name: Clippy
+              run: cargo clippy --locked --all-targets --all-features -- -D warnings
 
-  test:
-    name: Tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
+            - name: API documentation
+              run: cargo doc --locked --no-deps --all-features
+              env:
+                  RUSTDOCFLAGS: -D warnings
 
-      - uses: dtolnay/rust-toolchain@stable
+    test:
+        name: Tests (${{ matrix.name }})
+        runs-on: ubuntu-latest
+        env:
+            # rust-toolchain.toml selects stable, so the toolchain comes from the matrix.
+            RUSTUP_TOOLCHAIN: ${{ matrix.rust }}
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - name: stable
+                      rust: stable
+                    - name: Rust 1.99
+                      rust: '1.99'
+                    - name: laravel-rust 0.1.0
+                      rust: stable
+                      dependencies: cargo update -p laravel-rust --precise 0.1.0
+                    - name: newest laravel-rust 0.1
+                      rust: stable
+                      dependencies: cargo update -p laravel-rust
+        steps:
+            - uses: actions/checkout@v7
 
-      - uses: Swatinem/rust-cache@v2
-        with:
-          cache-on-failure: true
+            - uses: dtolnay/rust-toolchain@master
+              with:
+                  toolchain: ${{ matrix.rust }}
 
-      - name: Tests
-        run: cargo test --locked --all-features
+            - name: Select laravel-rust version
+              if: matrix.dependencies
+              run: ${{ matrix.dependencies }}
+
+            - uses: Swatinem/rust-cache@v2
+              with:
+                  key: ${{ matrix.name }}
+                  cache-on-failure: true
+
+            - name: Tests
+              run: cargo test --locked --all-features
+
+    package:
+        name: Package
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: dtolnay/rust-toolchain@stable
+
+            - uses: Swatinem/rust-cache@v2
+              with:
+                  cache-on-failure: true
+
+            - name: Package and build the crate
+              run: cargo package --locked
+
+    audit:
+        name: Security audit
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: taiki-e/install-action@v2
+              with:
+                  tool: cargo-audit
+
+            - name: Audit dependencies
+              run: cargo audit
+
+    docs:
+        name: Docs
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: pnpm/action-setup@v6
+
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+                  cache: pnpm
+
+            - name: Install dependencies
+              run: pnpm install --frozen-lockfile
+
+            - name: Build docs
+              run: pnpm docs:build
