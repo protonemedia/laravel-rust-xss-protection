@@ -167,7 +167,8 @@ async fn it_can_disallow_file_uploads(app: Application) {
         .attach("key", Attachment::fake_image("avatar.png", 10, 10))
         .form([("name", "Taylor")])
         .await
-        .assert_forbidden();
+        .assert_forbidden()
+        .assert_see("File uploads are not allowed.");
 
     events.assert_dispatched_where::<MaliciousInputFound>(|event| event.sanitized_keys == ["key"]);
 
@@ -185,6 +186,28 @@ async fn it_can_disallow_file_uploads(app: Application) {
         .await
         .assert_ok()
         .assert_json_path("input.name", "Taylor");
+}
+
+#[laravel::test]
+async fn a_rejected_request_names_xss_before_uploads() {
+    let app = configured(|xss| {
+        xss.allow_file_uploads = false;
+        xss.terminate_request_on_malicious_input = true;
+    });
+
+    app.post("/echo")
+        .attach("key", Attachment::fake_image("avatar.png", 10, 10))
+        .form([("name", "test<script>x</script>")])
+        .await
+        .assert_forbidden()
+        .assert_see("Malicious input found.");
+
+    app.post("/echo")
+        .attach("key", Attachment::fake_image("avatar.png", 10, 10))
+        .form([("name", "Taylor")])
+        .await
+        .assert_forbidden()
+        .assert_see("File uploads are not allowed.");
 }
 
 // it('can allow file uploads')

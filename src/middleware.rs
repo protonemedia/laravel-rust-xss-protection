@@ -305,6 +305,7 @@ impl Middleware for XssCleanInput {
 
         // A file can't be taken out of a request, so a request with files that aren't allowed is
         // rejected rather than passed on with the files still attached.
+        let xss_found = !sanitized_keys.is_empty();
         sanitized_keys.extend(rejected_files.iter().cloned());
 
         if sanitized_keys.is_empty() {
@@ -328,8 +329,11 @@ impl Middleware for XssCleanInput {
             .await?;
         }
 
-        if options.terminate_request_on_malicious_input || !rejected_files.is_empty() {
+        if options.terminate_request_on_malicious_input && xss_found {
             return Err(laravel::abort_with(403, "Malicious input found."));
+        }
+        if !rejected_files.is_empty() {
+            return Err(laravel::abort_with(403, "File uploads are not allowed."));
         }
 
         Ok(next.run(request).await)
