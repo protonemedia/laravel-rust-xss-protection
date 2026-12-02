@@ -20,7 +20,7 @@ Laravel discovers the package's service provider automatically.
 For Laravel Rust, install the crate with Cargo. Its library is named `xss_protection`:
 
 ```bash
-cargo add laravel-xss-protection@0.1.0-beta.1
+cargo add laravel-xss-protection@0.1.0-beta.2
 ```
 
 ::: warning Laravel Rust Support Is in Beta

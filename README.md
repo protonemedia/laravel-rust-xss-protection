@@ -12,7 +12,7 @@ You may find the documentation at [https://protone.media/open-source-docs/larave
 ## Installation
 
 ```bash
-cargo add laravel-xss-protection@0.1.0-beta.1
+cargo add laravel-xss-protection@0.1.0-beta.2
 ```
 
 The package requires Rust 1.99 or higher and Laravel Rust 0.1. Its library is named `xss_protection`. Register the `XssProtectionServiceProvider` and add the `XssCleanInput` middleware as the [installation guide](https://protone.media/open-source-docs/laravel-xss-protection/installation) describes.
