@@ -2,6 +2,10 @@
 
 All notable changes to `laravel-xss-protection` will be documented in this file.
 
+## 0.1.0-beta.5 - 2026-12-02
+
+- Name `protonemedia/laravel-xss-protection` in the crate description. The middleware behaves as in 0.1.0-beta.4.
+
 ## 0.1.0-beta.4 - 2026-12-02
 
 - Reject a request with disallowed uploads with the message "File uploads are not allowed." instead of "Malicious input found.". A request that is terminated because it holds XSS keeps "Malicious input found.".
