@@ -36,6 +36,18 @@ struct Upload {
     key: Option<UploadedFile>,
 }
 
+#[laravel::input]
+#[validate(anyone)]
+struct Review {
+    #[validate(required)]
+    body: String,
+}
+
+/// Report the review the handler received after validation.
+async fn review(Valid(review): Valid<Review>) -> Json<Value> {
+    Json(json!({ "body": review.body }))
+}
+
 /// Report the upload and the name the handler received.
 async fn upload(Valid(upload): Valid<Upload>) -> Json<Value> {
     Json(json!({ "name": upload.name, "uploaded": upload.key.is_some() }))
@@ -50,6 +62,7 @@ fn installed(middleware: XssCleanInput) -> ApplicationBuilder {
         .with_routing(move |routing, _| {
             routing.routes(move |route: &mut Router| {
                 route.post("/echo", echo).middleware(middleware.clone());
+                route.post("/review", review).middleware(middleware.clone());
                 route.post("/upload", upload).middleware(middleware);
             });
         })
@@ -63,6 +76,22 @@ fn configured(configure: impl Fn(&mut XssProtection) + Send + Sync + 'static) ->
     installed(XssCleanInput::new())
         .with_config(move |config, _| configure(config.section_mut::<XssProtection>()))
         .create()
+}
+
+#[laravel::test(app = app)]
+async fn a_replaced_required_field_fails_validation_as_missing(app: Application) {
+    app.post("/review")
+        .json(json!({ "body": MALICIOUS }))
+        .await
+        .assert_invalid_messages(&[("body", "required")]);
+
+    let partly = configured(|xss| xss.completely_replace_malicious_input = false);
+    partly
+        .post("/review")
+        .json(json!({ "body": MALICIOUS }))
+        .await
+        .assert_ok()
+        .assert_json_path("body", "test");
 }
 
 // it('can partly replace the malicious input')
@@ -167,7 +196,8 @@ async fn it_can_disallow_file_uploads(app: Application) {
         .attach("key", Attachment::fake_image("avatar.png", 10, 10))
         .form([("name", "Taylor")])
         .await
-        .assert_forbidden();
+        .assert_forbidden()
+        .assert_see("File uploads are not allowed.");
 
     events.assert_dispatched_where::<MaliciousInputFound>(|event| event.sanitized_keys == ["key"]);
 
@@ -185,6 +215,28 @@ async fn it_can_disallow_file_uploads(app: Application) {
         .await
         .assert_ok()
         .assert_json_path("input.name", "Taylor");
+}
+
+#[laravel::test]
+async fn a_rejected_request_names_xss_before_uploads() {
+    let app = configured(|xss| {
+        xss.allow_file_uploads = false;
+        xss.terminate_request_on_malicious_input = true;
+    });
+
+    app.post("/echo")
+        .attach("key", Attachment::fake_image("avatar.png", 10, 10))
+        .form([("name", "test<script>x</script>")])
+        .await
+        .assert_forbidden()
+        .assert_see("Malicious input found.");
+
+    app.post("/echo")
+        .attach("key", Attachment::fake_image("avatar.png", 10, 10))
+        .form([("name", "Taylor")])
+        .await
+        .assert_forbidden()
+        .assert_see("File uploads are not allowed.");
 }
 
 // it('can allow file uploads')

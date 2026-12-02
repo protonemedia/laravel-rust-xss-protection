@@ -42,11 +42,27 @@ pub fn configure() -> ApplicationBuilder {
 }
 ```
 
-On both frameworks, the service provider registers the package's configuration and doesn't add the middleware to any route. The [middleware](/usage/middleware) page shows how to register it. On Laravel Rust, the middleware also works without the provider, using the default configuration.
+On both frameworks, the service provider registers the package's configuration and doesn't add the middleware to any route. The [middleware](/usage/middleware) page shows how to register it. On Laravel Rust, the middleware also works without the provider, using the default configuration. Without the provider, it ignores the `XSS_PROTECTION_*` environment variables, and `section_mut::<XssProtection>()` in `with_config` panics.
 
 ### Where the Examples Go {#where-the-examples-go}
 
 The Rust examples in these docs show `Application::configure()` with the callback they need, such as `with_config` or `with_middleware`. Add that callback to the existing `Application::configure()` chain in your application's `src/app.rs` file. The PHP examples that register callbacks, such as `skipWhen` or `Event::listen`, belong in the `boot` method of your application's `AppServiceProvider`.
+
+### Faster Debug Builds {#faster-debug-builds}
+
+On Laravel Rust, the cleaner compiles a set of large regular expressions the first time it cleans a string, and runs them on every string it cleans. In an unoptimized debug build, the first clean takes about a second and each later one tens of milliseconds, which slows down `cargo run` and your tests. To speed up debug builds, you may optimize the regex crates in your application's `Cargo.toml`. Release builds already optimize them:
+
+```toml
+# Cargo.toml
+[profile.dev.package.regex-automata]
+opt-level = 3
+
+[profile.dev.package.regex-syntax]
+opt-level = 3
+
+[profile.dev.package.fancy-regex]
+opt-level = 3
+```
 
 ## Configuration
 

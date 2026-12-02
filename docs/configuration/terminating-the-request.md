@@ -49,6 +49,6 @@ On Laravel Rust, you may also set the `XSS_PROTECTION_TERMINATE_REQUEST_ON_MALIC
 
 ## The Response {#the-response}
 
-Both frameworks respond with `403 Forbidden` and the message "Malicious input found.". Laravel PHP throws an `HttpException`. Laravel Rust renders its usual HTML or JSON error response.
+Both frameworks respond with `403 Forbidden` and the message "Malicious input found.". On Laravel Rust, a request rejected only for its [uploads](/configuration/file-uploads#on-laravel-rust) gets the message "File uploads are not allowed." instead. Laravel PHP throws an `HttpException`. Laravel Rust renders its usual HTML or JSON error response.
 
 The middleware cleans the input before it rejects the request. With [the event](/configuration/events) enabled, it dispatches the event first, so you may reject the request and still report it.
