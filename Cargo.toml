@@ -5,12 +5,16 @@ edition = "2024"
 rust-version = "1.99"
 license = "MIT"
 description = "XSS Protection for Laravel Rust: middleware that sanitizes request input against cross-site scripting"
+authors = ["Pascal Baljet <pascal@protone.media>"]
 documentation = "https://protone.media/open-source-docs/laravel-xss-protection/introduction"
 repository = "https://github.com/protonemedia/laravel-rust-xss-protection"
 readme = "README.md"
 keywords = ["laravel", "xss", "security", "middleware", "sanitization"]
 categories = ["web-programming", "web-programming::http-server"]
-include = ["/src", "/README.md", "/LICENSE.md", "/CHANGELOG.md"]
+include = ["/src", "/build.rs", "/README.md", "/LICENSE.md", "/CHANGELOG.md"]
+
+[package.metadata.docs.rs]
+all-features = true
 
 [lib]
 name = "xss_protection"
@@ -44,3 +48,15 @@ opt-level = 3
 # The voku corpus test cleans a few megabytes of HTML.
 [profile.dev.package.laravel-xss-protection]
 opt-level = 2
+
+[lints.rust]
+unsafe_code = "deny"
+missing_debug_implementations = "warn"
+
+[lints.clippy]
+return_self_not_must_use = "warn"
+redundant_clone = "warn"
+manual_let_else = "warn"
+cloned_instead_of_copied = "warn"
+flat_map_option = "warn"
+needless_pass_by_ref_mut = "warn"

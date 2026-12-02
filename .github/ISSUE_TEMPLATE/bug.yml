@@ -1,0 +1,60 @@
+name: Bug report
+description: Report a reproducible problem with the crate
+labels: [bug]
+body:
+    - type: textarea
+      id: what-happened
+      attributes:
+          label: What happened?
+          description: Describe what you expected to happen and what happened instead.
+      validations:
+          required: true
+
+    - type: textarea
+      id: reproduction
+      attributes:
+          label: How can we reproduce the bug?
+          description: Include a minimal Rust example, with the input you sent and the input your handler received.
+          render: rust
+      validations:
+          required: true
+
+    - type: input
+      id: crate-version
+      attributes:
+          label: Crate version
+          description: The laravel-xss-protection version or Git revision.
+      validations:
+          required: true
+
+    - type: input
+      id: laravel-rust-version
+      attributes:
+          label: laravel-rust version
+          description: The output of `cargo tree -i laravel-rust --depth 0`.
+      validations:
+          required: true
+
+    - type: textarea
+      id: rust-version
+      attributes:
+          label: Rust version
+          description: The output of `rustc --version`.
+          render: text
+      validations:
+          required: true
+
+    - type: dropdown
+      id: operating-systems
+      attributes:
+          label: Operating systems
+          multiple: true
+          options:
+              - Linux
+              - macOS
+              - Windows
+
+    - type: textarea
+      id: notes
+      attributes:
+          label: Additional context

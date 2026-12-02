@@ -13,7 +13,7 @@ type SkipWhen = Arc<dyn Fn(&Request) -> bool + Send + Sync>;
 type SkipKeyWhen = Arc<dyn Fn(&str, &Value, &Request) -> bool + Send + Sync>;
 
 /// Top-level password keys skipped during the input walk.
-const PASSWORD_FIELDS: [&str; 3] = ["password", "password_confirmation", "current_password"];
+pub(crate) const PASSWORD_FIELDS: [&str; 3] = ["password", "password_confirmation", "current_password"];
 
 /// Removes cross-site scripting from request input.
 ///

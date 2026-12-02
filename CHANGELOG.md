@@ -2,7 +2,11 @@
 
 All notable changes to `laravel-xss-protection` will be documented in this file.
 
-## 0.1.0-beta.1 - Unreleased
+## Unreleased
+
+- Redact the top-level `password`, `password_confirmation`, and `current_password` values in the `Debug` output of `MaliciousInputFound`. The event's fields still hold them.
+
+## 0.1.0-beta.1 - 2026-12-01
 
 The first beta of XSS Protection for Laravel Rust. Releases before 1.0 may include breaking changes to its API.
 

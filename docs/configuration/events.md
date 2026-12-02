@@ -100,6 +100,8 @@ On Laravel Rust, the event holds the input before and after cleaning, without fi
 | `path` | `String` | The request path, such as `/comments` |
 | `ip` | `IpAddr` | The client's IP address, or `0.0.0.0` when it's unknown |
 
+Both input maps hold the password fields as the request sent them. The event's `Debug` output prints the top-level `password`, `password_confirmation`, and `current_password` values as `[redacted]`, so logging the event with `{:?}` keeps them out of your logs.
+
 ## Testing the Event
 
 To assert that the event was dispatched, fake events and send a request with malicious input. Both examples assume a `POST /comments` route behind the middleware, with the event enabled. On Laravel PHP, the test is a Pest feature test that uses your application's test case. On Laravel Rust, it's an integration test in `tests/`, and `#[laravel::test]` boots your application with its routes through the skeleton's `app::testing::create` function:

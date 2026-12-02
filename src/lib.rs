@@ -13,6 +13,8 @@
 //! MiniJinja HTML views and ordinary text interpolation in Vue and React escape values by
 //! default. Input cleaning can also protect data passed to `Html::raw`, `v-html` or
 //! `dangerouslySetInnerHTML`, or reused in emails and exports.
+// Integration tests and build.rs share the [lints] table, so the documentation lint lives here.
+#![warn(missing_docs)]
 
 mod anti_xss;
 mod config;
