@@ -44,7 +44,7 @@ The CI workflow runs the following checks. Run them locally before you open a pu
 cargo fmt --check
 cargo clippy --locked --all-targets --all-features -- -D warnings
 RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps --all-features
-cargo test --locked --all-features
+cargo test --locked --all-features --no-fail-fast
 pnpm install --frozen-lockfile && pnpm docs:build
 ```
 
@@ -53,6 +53,10 @@ pnpm install --frozen-lockfile && pnpm docs:build
 - **Document every public item** - The `missing_docs` lint requires a doc comment on every public item, and every public type implements `Debug`. Keep secrets, such as password fields, out of `Debug` output.
 
 - **Keep the guide's examples compiling** - The test suite compiles every Rust example in `docs/`. A line that starts with `# ` compiles with the example but is hidden on the docs site, so use it to define values the example needs instead of leaving the example uncompiled.
+
+- **Keep parity with the Laravel PHP package** - `tests/php_parity.rs` replays requests that `scripts/record-php-middleware.php` recorded from the PHP middleware. After you change behaviour that both frameworks share, record the fixture again with `php scripts/record-php-middleware.php /path/to/laravel-xss-protection > tests/fixtures/php_middleware.json`, using a checkout with its Composer dependencies installed. Add a deliberate difference to `KNOWN_DIFFERENCES`, along with the docs page that explains it.
+
+- **Check that the tests can fail** - `python3 scripts/check-mutations.py` breaks one behaviour at a time, runs the tests and restores the file. Every mutation should be reported as killed, except the ones marked equivalent. Add a mutation when you add a behaviour, and a test when one survives.
 
 - **Document any change in behaviour** - Make sure the `README.md`, the pages in `docs/` and the `CHANGELOG.md` are kept up-to-date.
 
