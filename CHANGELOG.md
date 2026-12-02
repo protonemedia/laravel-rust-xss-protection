@@ -2,6 +2,10 @@
 
 All notable changes to `laravel-xss-protection` will be documented in this file.
 
+## Unreleased
+
+- Strip only MiniJinja's `{{ }}`, `{% %}`, and `{# #}` with the default `TemplateTags`, as Laravel Rust doesn't render Blade. Blade's `{!! !!}` now stays in input. Use `TemplateTags::blade()` to strip Blade's echoes.
+
 ## 0.1.0-beta.2 - 2026-12-02
 
 - Redact the top-level `password`, `password_confirmation`, and `current_password` values in the `Debug` output of `MaliciousInputFound`. The event's fields still hold them.

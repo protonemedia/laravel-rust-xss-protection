@@ -222,7 +222,10 @@ async fn it_can_skip_a_key() {
 // it('can trim blade echoes')
 #[laravel::test]
 async fn it_can_trim_blade_echoes() {
-    let app = configured(|xss| xss.completely_replace_malicious_input = false);
+    let app = configured(|xss| {
+        xss.template_tags = TemplateTags::blade();
+        xss.completely_replace_malicious_input = false;
+    });
 
     app.post("/echo")
         .json(json!({
@@ -610,7 +613,7 @@ async fn the_clean_function_cleans_like_the_middleware() {
     for (input, cleaned) in [
         (MALICIOUS, "test"),
         ("Hi {{ name }}!", "Hi !"),
-        ("{!! $bio !!} and more", " and more"),
+        ("{# note #} and more", " and more"),
         ("Hello\u{0}World", "HelloWorld"),
         ("tab\tkept", "tab\tkept"),
         ("Tom & Jerry", "Tom & Jerry"),

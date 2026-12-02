@@ -6,8 +6,8 @@ use regex::Regex;
 
 /// Strips template tags, such as `{{ name }}` or `{% if admin %}`, from strings.
 ///
-/// The default tags are MiniJinja's `{{ }}`, `{% %}`, and `{# #}`, plus Blade's `{!! !!}` and
-/// `{{{ }}}` for data that a Blade application renders too.
+/// The default tags are MiniJinja's `{{ }}`, `{% %}`, and `{# #}`. [`TemplateTags::blade`] holds
+/// Blade's echoes, for data that a Laravel PHP application renders too.
 ///
 /// Every match of every pair is removed, again until none are left, so removing one tag can't
 /// leave another one behind, as `{{# x #}# y #}` would:
@@ -18,7 +18,7 @@ use regex::Regex;
 /// let tags = TemplateTags::default();
 ///
 /// assert_eq!(tags.clean("Hi {{ user.name }}, {% if admin %}welcome{% endif %}"), "Hi , welcome");
-/// assert_eq!(tags.clean("{{{ $test }}} and {!! $test !!}"), " and ");
+/// assert_eq!(tags.clean("{# note #}Hello"), "Hello");
 /// assert_eq!(tags.clean("a { b } c"), "a { b } c");
 /// ```
 #[derive(Clone)]
@@ -102,15 +102,11 @@ const JINJA: [(&str, &str); 3] = [("{{", "}}"), ("{%", "%}"), ("{#", "#}")];
 const BLADE: [(&str, &str); 3] = [("{!!", "!!}"), ("{{", "}}"), ("{{{", "}}}")];
 
 impl Default for TemplateTags {
-    /// MiniJinja's tags plus Blade's `{!! !!}` and `{{{ }}}`.
+    /// MiniJinja's tags, as [`TemplateTags::jinja`] holds them.
     fn default() -> Self {
-        Self::new(DEFAULT_PAIRS)
+        Self::jinja()
     }
 }
-
-/// [`TemplateTags::default`]'s pairs: MiniJinja's, then Blade's raw and triple echoes.
-pub(crate) const DEFAULT_PAIRS: [(&str, &str); 5] =
-    [("{{", "}}"), ("{%", "%}"), ("{#", "#}"), ("{!!", "!!}"), ("{{{", "}}}")];
 
 impl fmt::Debug for TemplateTags {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -135,12 +131,26 @@ mod tests {
         let tags = TemplateTags::default();
 
         assert_eq!(tags.clean("{{ $test }}"), "");
-        assert_eq!(tags.clean("{!! $test !!}"), "");
-        assert_eq!(tags.clean("{{{ $test }}}"), "");
         assert_eq!(tags.clean("d{{ $test }}"), "d");
         assert_eq!(tags.clean("{%- for x in y -%}{{ x }}{% endfor %}"), "");
         assert_eq!(tags.clean("{# comment #}text"), "text");
         assert_eq!(tags.clean("@{{ escaped }}\nnext"), "next");
+    }
+
+    #[test]
+    fn the_defaults_are_minijinjas_tags() {
+        assert_eq!(TemplateTags::default(), TemplateTags::jinja());
+        // Blade's raw echo isn't MiniJinja syntax, so it stays.
+        assert_eq!(TemplateTags::default().clean("{!! $test !!}"), "{!! $test !!}");
+    }
+
+    #[test]
+    fn blade_tags_strip_blades_echoes() {
+        let tags = TemplateTags::blade();
+
+        assert_eq!(tags.clean("{!! $test !!}"), "");
+        assert_eq!(tags.clean("{{{ $test }}}"), "");
+        assert_eq!(tags.clean("e{!! $test !!}"), "e");
     }
 
     #[test]
