@@ -1986,7 +1986,7 @@ dependencies = [
 
 [[package]]
 name = "laravel-xss-protection"
-version = "0.1.0-beta.2"
+version = "0.1.0-beta.3"
 dependencies = [
  "fancy-regex",
  "form_urlencoded",
