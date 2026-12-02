@@ -215,6 +215,14 @@ async fn it_can_disallow_file_uploads(app: Application) {
         .await
         .assert_ok()
         .assert_json_path("input.name", "Taylor");
+
+    // So does a file input the user left empty, which browsers send without a name or content.
+    app.post("/echo")
+        .attach("key", Attachment::from_data(Vec::new(), ""))
+        .form([("name", "Taylor")])
+        .await
+        .assert_ok()
+        .assert_json_path("input.name", "Taylor");
 }
 
 #[laravel::test]

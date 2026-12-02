@@ -251,6 +251,42 @@
         ]
     },
     {
+        "name": "control characters beside xss",
+        "request": {
+            "body": {
+                "a": "Hello\u0000<script>alert('xss')</script>world",
+                "b": "%01<script>alert('xss')</script>x",
+                "c": "zero​width<script>alert('xss')</script>",
+                "d": "&#1;<script>alert('xss')</script>x",
+                "e": "del<script>alert('xss')</script>",
+                "f": "tab\u000b<script>alert('xss')</script>",
+                "g": "%2501<script>alert('xss')</script>"
+            },
+            "options": {
+                "completely_replace_malicious_input": false
+            }
+        },
+        "status": 200,
+        "input": {
+            "a": "Helloworld",
+            "b": "x",
+            "c": "zero width",
+            "d": "&#1;x",
+            "e": "del",
+            "f": "tab\t",
+            "g": ""
+        },
+        "sanitized_keys": [
+            "a",
+            "b",
+            "c",
+            "d",
+            "e",
+            "f",
+            "g"
+        ]
+    },
+    {
         "name": "allowed blade echo",
         "request": {
             "body": {
@@ -305,6 +341,25 @@
         "status": 200,
         "input": {
             "comment": "<a href=\"[removed](1)\">click</a>"
+        },
+        "sanitized_keys": [
+            "comment"
+        ]
+    },
+    {
+        "name": "replacement with a control character",
+        "request": {
+            "body": {
+                "comment": "<a href=\"javascript:alert(1)\">click</a>"
+            },
+            "options": {
+                "completely_replace_malicious_input": false,
+                "replacement": "\u0001"
+            }
+        },
+        "status": 200,
+        "input": {
+            "comment": "<a href=\"(1)\">click</a>"
         },
         "sanitized_keys": [
             "comment"
