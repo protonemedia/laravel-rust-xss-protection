@@ -56,6 +56,8 @@ pnpm install --frozen-lockfile && pnpm docs:build
 
 - **Keep parity with the Laravel PHP package** - `tests/php_parity.rs` replays requests that `scripts/record-php-middleware.php` recorded from the PHP middleware. After you change behaviour that both frameworks share, record the fixture again with `php scripts/record-php-middleware.php /path/to/laravel-xss-protection > tests/fixtures/php_middleware.json`, using a checkout with its Composer dependencies installed. Add a deliberate difference to `KNOWN_DIFFERENCES`, along with the docs page that explains it.
 
+- **Check that the tests can fail** - `python3 scripts/check-mutations.py` breaks one behaviour at a time, runs the tests and restores the file. Every mutation should be reported as killed, except the ones marked equivalent. Add a mutation when you add a behaviour, and a test when one survives.
+
 - **Document any change in behaviour** - Make sure the `README.md`, the pages in `docs/` and the `CHANGELOG.md` are kept up-to-date.
 
 - **Consider our release cycle** - We try to follow [SemVer v2.0.0](https://semver.org/). Randomly breaking public APIs is not an option. The crate supports every `laravel-rust` 0.1 release, and CI tests the lowest and newest of them.
