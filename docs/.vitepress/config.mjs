@@ -23,7 +23,7 @@ const production = process.env.NODE_ENV === 'production'
 const BASE_PATH = '/open-source-docs/laravel-xss-protection/'
 const sharedConfig = createInertiaUiDocsConfig({
     productSlug: 'laravel-xss-protection',
-    githubLink: 'https://github.com/protonemedia/laravel-xss-protection',
+    githubLink: 'https://github.com/protonemedia/laravel-rust-xss-protection',
 })
 const DOCS_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const SITE_NAME = 'Laravel XSS Protection Documentation'
@@ -109,20 +109,19 @@ export default defineConfig({
         // The theme's InertiaUI logo is replaced by Protone Media's block mark, for both color schemes.
         logo: { src: '/protone-block.svg', alt: 'Protone Media' },
         logoLink: production ? `${BASE_PATH}introduction` : '/introduction',
-        siteTitle: 'Laravel XSS Protection',
+        siteTitle: 'XSS Protection Documentation',
         sidebarMenuLabel: 'Content',
 
         nav: [
             {
-                text: 'Products',
+                text: 'Other packages',
                 items: [
-                    { text: 'Inertia Table', link: 'https://inertiaui.com/inertia-table/docs/introduction' },
-                    { text: 'Inertia Forms', link: 'https://inertiaui.com/inertia-forms/docs/introduction' },
-                    { text: 'Inertia Modal', link: 'https://inertiaui.com/inertia-modal/docs/introduction' },
-                    { text: 'Inertia Notifications', link: 'https://inertiaui.com/inertia-notifications/docs/introduction' },
+                    { text: 'FFmpeg', link: 'https://github.com/protonemedia/laravel-rust-ffmpeg' },
+                    { text: 'Cross Model Search', link: 'https://github.com/protonemedia/laravel-rust-cross-model-search' },
+                    { text: 'XSS Protection', link: 'https://github.com/protonemedia/laravel-rust-xss-protection' },
                 ],
             },
-            { text: 'Inertia UI portal', link: 'https://inertiaui.com/login' },
+            { text: 'Inertia UI', link: 'https://inertiaui.com' },
         ],
 
         sidebar: docsSections.map(({ name, items }) => ({ text: name, items })),
