@@ -44,7 +44,7 @@ The CI workflow runs the following checks. Run them locally before you open a pu
 cargo fmt --check
 cargo clippy --locked --all-targets --all-features -- -D warnings
 RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps --all-features
-cargo test --locked --all-features
+cargo test --locked --all-features --no-fail-fast
 pnpm install --frozen-lockfile && pnpm docs:build
 ```
 

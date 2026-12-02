@@ -79,7 +79,7 @@ jobs:
                   cache-on-failure: true
 
             - name: Tests
-              run: cargo test --locked --all-features
+              run: cargo test --locked --all-features --no-fail-fast
 
     package:
         name: Package
