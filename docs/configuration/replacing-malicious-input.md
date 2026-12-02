@@ -47,6 +47,35 @@ Application::configure().with_config(|config, _| {
 
 On Laravel Rust, you may also set the `XSS_PROTECTION_COMPLETELY_REPLACE_MALICIOUS_INPUT` environment variable to `false`, or change the option for a single registration with `XssCleanInput::new().completely_replace_malicious_input(false)`.
 
+## Validating Replaced Input {#validating-replaced-input}
+
+The middleware runs before your validation, so a field it replaced with `null` reaches your rules as missing. A required field that held XSS therefore fails with the usual "required" message, such as "The body field is required.":
+
+::: code-group
+
+```php [Laravel PHP]
+// app/Http/Controllers/CommentController.php, where $request is the incoming request...
+$request->validate([
+    'body' => 'required',
+]);
+```
+
+```rust [Laravel Rust]
+// src/http/handlers/comments.rs
+use laravel::prelude::*;
+
+#[laravel::input]
+#[validate(anyone)]
+pub struct StoreComment {
+    #[validate(required)]
+    pub body: String,
+}
+```
+
+:::
+
+To give the user a clearer outcome, you may remove only the malicious part as described above, so the field keeps its clean text. You may also [terminate the request](/configuration/terminating-the-request) with a `403` response instead.
+
 ## The Cleaned String {#the-cleaned-string}
 
 The cleaner decodes URL escapes and HTML entities before it cleans. For example, `%3Cb%3Ehi%3C/b%3E<script>x</script>` becomes `<b>hi</b>`. To choose what takes the place of the removed parts, set a [replacement string](/configuration/anti-xss-options).
