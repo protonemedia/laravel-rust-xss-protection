@@ -128,8 +128,9 @@ static URL_ENCODED_CONTROL_HIGH: LazyLock<Regex> = LazyLock::new(|| regex(r"%1[0
 static BASIC_CONTROL: LazyLock<Regex> = LazyLock::new(|| regex(r"[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]+"));
 static OTHER_THAN_WHITESPACE: LazyLock<Regex> = LazyLock::new(|| regex(r"[^\P{C}\s]"));
 
+/// Compiles a built-in pattern, with `\s` matching what it matches in PCRE with the `u` flag.
 pub(crate) fn regex(pattern: &str) -> Regex {
-    regex::RegexBuilder::new(pattern)
+    regex::RegexBuilder::new(&pcre_classes(pattern))
         .size_limit(256 * (1 << 20))
         .dfa_size_limit(64 * (1 << 20))
         .build()
@@ -520,12 +521,6 @@ fn named_entity(value: &[u8], start: usize) -> (Option<Vec<u8>>, usize) {
     (decoded, cursor)
 }
 
-/// The characters that PHP's `FILTER_SANITIZE_URL` keeps. `filter_var(.., FILTER_VALIDATE_URL)`
-/// fails for any other character, because sanitizing changes the length.
-pub(crate) fn is_url_character(byte: u8) -> bool {
-    byte.is_ascii_alphanumeric() || b"$-_.+!*'(),{}|\\^~[]`<>#%\";/?:@&=".contains(&byte)
-}
-
 /// PHP's strict `base64_decode` for the `[\p{L}\d]+` runs that UTF-7 decoding passes it: only
 /// ASCII letters and digits, and never a lone character in the last group.
 pub(crate) fn base64_decode_strict(value: &str) -> Option<Vec<u8>> {
@@ -573,6 +568,460 @@ pub(crate) fn base64_encode_unpadded(value: &[u8]) -> String {
         }
     }
     out
+}
+
+/// Rewrites `\s` so it matches what it matches in PCRE with the `u` flag: Unicode's White_Space
+/// characters, and U+180E, which PCRE keeps from older Unicode versions.
+pub(crate) fn pcre_classes(pattern: &str) -> String {
+    let bytes = pattern.as_bytes();
+    let mut out = String::with_capacity(pattern.len() + 16);
+    let mut in_class = false;
+    let mut index = 0;
+    while index < bytes.len() {
+        let byte = bytes[index];
+        if byte == b'\\' && index + 1 < bytes.len() {
+            let escaped = pattern[index + 1..].chars().next().expect("a character follows");
+            if escaped == 's' {
+                out.push_str(if in_class { r"\s\x{180E}" } else { r"[\s\x{180E}]" });
+            } else {
+                out.push('\\');
+                out.push(escaped);
+            }
+            index += 1 + escaped.len_utf8();
+            continue;
+        }
+        if byte == b'[' && !in_class {
+            in_class = true;
+            out.push('[');
+            index += 1;
+            // A `]` right after `[` or `[^` is a literal.
+            if bytes.get(index) == Some(&b'^') {
+                out.push('^');
+                index += 1;
+            }
+            if bytes.get(index) == Some(&b']') {
+                out.push(']');
+                index += 1;
+            }
+            continue;
+        }
+        if byte == b']' && in_class {
+            in_class = false;
+        }
+        let character = pattern[index..].chars().next().expect("index is a character boundary");
+        out.push(character);
+        index += character.len_utf8();
+    }
+    out
+}
+
+/// Whether `\s` matches the character in PCRE with the `u` flag.
+pub(crate) const fn is_pcre_whitespace(character: char) -> bool {
+    matches!(
+        character,
+        '\t' | '\n' | '\x0B' | '\x0C' | '\r' | ' ' | '\u{85}' | '\u{A0}' | '\u{1680}' | '\u{180E}' | '\u{2000}'
+            ..='\u{200A}' | '\u{2028}' | '\u{2029}' | '\u{202F}' | '\u{205F}' | '\u{3000}'
+    )
+}
+
+/// Whether `value` starts with `prefix`, ignoring ASCII case.
+pub(crate) fn has_prefix_ci(value: &str, prefix: &str) -> bool {
+    value.len() >= prefix.len() && value.as_bytes()[..prefix.len()].eq_ignore_ascii_case(prefix.as_bytes())
+}
+
+/// PHP's `strspn($value, $accept, $from)`: the length of the run of bytes in `accept`.
+pub(crate) fn strspn(value: &[u8], accept: &[u8], from: usize) -> usize {
+    value
+        .get(from..)
+        .map_or(0, |rest| rest.iter().take_while(|byte| accept.contains(byte)).count())
+}
+
+/// PHP's `strcspn($value, $reject, $from)`: the length of the run of bytes not in `reject`.
+pub(crate) fn strcspn(value: &[u8], reject: &[u8], from: usize) -> usize {
+    value
+        .get(from..)
+        .map_or(0, |rest| rest.iter().take_while(|byte| !reject.contains(byte)).count())
+}
+
+/// PHP's `htmlspecialchars($str, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML401)`.
+pub(crate) fn html_special_chars(value: &str) -> String {
+    let mut out = String::with_capacity(value.len());
+    for character in value.chars() {
+        match character {
+            '&' => out.push_str("&amp;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&#039;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            _ => out.push(character),
+        }
+    }
+    out
+}
+
+/// `preg_replace('/&#(?:[xX][0-9a-fA-F]++|[0-9]++)(?!;)/', '$0;')`: a numeric character reference
+/// without its `;` gets one, so that removing the characters after it can't extend it.
+pub(crate) fn terminate_numeric_references(value: &str) -> String {
+    if !value.contains("&#") {
+        return value.to_owned();
+    }
+
+    let bytes = value.as_bytes();
+    let mut out = String::with_capacity(value.len() + 8);
+    let mut last = 0;
+    let mut index = 0;
+    while index + 2 < bytes.len() {
+        if bytes[index] != b'&' || bytes[index + 1] != b'#' {
+            index += 1;
+            continue;
+        }
+        let hexadecimal = matches!(bytes[index + 2], b'x' | b'X');
+        let start = index + 2 + usize::from(hexadecimal);
+        let mut end = start;
+        while end < bytes.len()
+            && if hexadecimal {
+                bytes[end].is_ascii_hexdigit()
+            } else {
+                bytes[end].is_ascii_digit()
+            }
+        {
+            end += 1;
+        }
+        if end == start || bytes.get(end) == Some(&b';') {
+            index += 1;
+            continue;
+        }
+        out.push_str(&value[last..end]);
+        out.push(';');
+        last = end;
+        index = end;
+    }
+    if last == 0 {
+        return value.to_owned();
+    }
+    out.push_str(&value[last..]);
+    out
+}
+
+/// voku's `_remove_invisible_characters`: remove the invisible characters, then the URL-encoded
+/// control characters other than `%09`, `%0A` and `%0D`, also the ones that only form once an inner
+/// one is gone. `%0C`, a form feed, becomes a space.
+pub(crate) fn remove_invisible_and_encoded_controls(value: &str) -> String {
+    let mut value = value.to_owned();
+    loop {
+        let before = value.clone();
+        value = remove_invisible_characters(&value, false, false);
+        if !value.contains("%0") && !value.contains("%1") {
+            return value;
+        }
+
+        let mut stack: Vec<u8> = Vec::with_capacity(value.len());
+        for &byte in value.as_bytes() {
+            stack.push(byte);
+            let length = stack.len();
+            if length < 3 || stack[length - 3] != b'%' {
+                continue;
+            }
+            let (first, second) = (stack[length - 2], stack[length - 1]);
+            if first == b'0' && b"012345678bcefBCEF".contains(&second) || first == b'1' && second.is_ascii_hexdigit() {
+                stack.truncate(length - 3);
+                if first == b'0' && matches!(second, b'c' | b'C') {
+                    stack.push(b' ');
+                }
+            }
+        }
+        // Only ASCII bytes are removed, so the text stays valid UTF-8.
+        value = String::from_utf8(stack).unwrap_or_else(|error| String::from_utf8_lossy(error.as_bytes()).into_owned());
+        if value == before {
+            return value;
+        }
+    }
+}
+
+static STARTS_WITH_LETTER: LazyLock<Regex> = LazyLock::new(|| regex(r"^\p{L}"));
+
+/// voku's `_find_html_tags`: the tags, a `<` and a letter up to the first `>` outside quotes,
+/// where a quote may close at any later quote of its kind. It follows every way to read the quotes
+/// at once, and remembers the states it was in at each byte, so it runs in linear time.
+pub(crate) fn find_html_tags(value: &str) -> Vec<(usize, usize)> {
+    const RELEVANT: &[u8] = b">\"'";
+
+    let bytes = value.as_bytes();
+    let Some(last_gt) = value.rfind('>') else {
+        return Vec::new();
+    };
+
+    let mut tags = Vec::new();
+    let mut visited: Vec<u8> = Vec::new();
+    let mut cache: Option<(usize, usize)> = None;
+    let mut position = 0;
+    while let Some(lt) = value[position..].find('<') {
+        let start = position + lt;
+        if start >= last_gt {
+            break;
+        }
+        position = start + 1;
+        if !STARTS_WITH_LETTER.is_match(&value[position..]) {
+            continue;
+        }
+
+        let cursor = position + value[position..].chars().next().map_or(1, char::len_utf8);
+        let mut next = match cache {
+            Some((from, to)) if cursor >= from && cursor <= to => to,
+            _ => {
+                let to = cursor + strcspn(bytes, RELEVANT, cursor);
+                cache = Some((cursor, to));
+                to
+            }
+        };
+
+        let (mut reachable, mut open_double, mut open_single) = (true, false, false);
+        let mut end = None;
+        while next < bytes.len() {
+            if reachable && open_double && open_single {
+                // Every quote now keeps the next character reachable, so the tag ends at the next `>`.
+                end = value[next..].find('>').map(|gt| next + gt + 1);
+                break;
+            }
+
+            let state = (u8::from(reachable) << 2) | (u8::from(open_double) << 1) | u8::from(open_single);
+            let bit = 1u8 << state;
+            if visited.is_empty() {
+                visited = vec![0; bytes.len()];
+            } else if visited[next] & bit != 0 {
+                break;
+            }
+            visited[next] |= bit;
+
+            match bytes[next] {
+                b'>' => {
+                    if reachable {
+                        end = Some(next + 1);
+                        break;
+                    }
+                }
+                b'"' => (reachable, open_double) = (open_double, open_double || reachable),
+                _ => (reachable, open_single) = (open_single, open_single || reachable),
+            }
+            next += 1 + strcspn(bytes, RELEVANT, next + 1);
+        }
+
+        let Some(end) = end else {
+            continue;
+        };
+        tags.push((start, end));
+        position = end;
+    }
+    tags
+}
+
+/// PHP's `filter_var($url, FILTER_VALIDATE_URL) !== false`, following php-src's
+/// `php_url_parse_ex2` and `php_filter_validate_url`.
+pub(crate) fn is_valid_url(value: &str) -> bool {
+    let bytes = value.as_bytes();
+    if bytes.is_empty() || !bytes.iter().all(|&byte| byte > b' ' && byte < 0x7F) {
+        return false;
+    }
+
+    let Some(url) = parse_url(bytes) else {
+        return false;
+    };
+    let Some(scheme) = url.scheme else {
+        return false;
+    };
+    if scheme.eq_ignore_ascii_case(b"http") || scheme.eq_ignore_ascii_case(b"https") {
+        let Some(host) = url.host else {
+            return false;
+        };
+        if host.len() > 2 && host[0] == b'[' && host[host.len() - 1] == b']' {
+            let inner = std::str::from_utf8(&host[1..host.len() - 1]).unwrap_or_default();
+            if inner.parse::<std::net::Ipv6Addr>().is_err() {
+                return false;
+            }
+        } else if !is_valid_hostname(host) {
+            return false;
+        }
+    }
+    if url.host.is_none() && !matches!(scheme, b"mailto" | b"news" | b"file") {
+        return false;
+    }
+
+    url.user.is_none_or(is_valid_userinfo) && url.pass.is_none_or(is_valid_userinfo)
+}
+
+#[derive(Default)]
+struct ParsedUrl<'a> {
+    scheme: Option<&'a [u8]>,
+    host: Option<&'a [u8]>,
+    user: Option<&'a [u8]>,
+    pass: Option<&'a [u8]>,
+}
+
+/// The part of `php_url_parse_ex2` that finds the scheme, the user, the password and the host.
+/// `None` where `parse_url` returns `false`.
+fn parse_url(value: &[u8]) -> Option<ParsedUrl<'_>> {
+    let length = value.len();
+    let starts_with_slashes = length > 1 && value[0] == b'/' && value[1] == b'/';
+
+    // Whether the host follows, where it starts, and whether a port was found.
+    let parse_port = |e: usize| -> Option<(bool, usize, bool)> {
+        let p = e + 1;
+        let mut pp = p;
+        while pp < length && pp - p < 6 && value[pp].is_ascii_digit() {
+            pp += 1;
+        }
+        if pp - p > 0 && pp - p < 6 && (pp == length || value[pp] == b'/') {
+            let port: u32 = std::str::from_utf8(&value[p..pp]).ok()?.parse().ok()?;
+            if port > 65535 {
+                return None;
+            }
+            return Some((true, if starts_with_slashes { 2 } else { 0 }, true));
+        }
+        if p == pp && pp == length {
+            return None;
+        }
+        if starts_with_slashes {
+            return Some((true, 2, false));
+        }
+        Some((false, 0, false))
+    };
+
+    let mut url = ParsedUrl::default();
+    let mut start = 0;
+    let mut has_port = false;
+    let mut host_follows = false;
+    match value.iter().position(|&byte| byte == b':') {
+        Some(0) => (host_follows, start, has_port) = parse_port(0)?,
+        Some(e) => {
+            let valid_scheme = value[..e]
+                .iter()
+                .all(|&byte| byte.is_ascii_alphanumeric() || matches!(byte, b'+' | b'.' | b'-'));
+            if !valid_scheme {
+                let question = value.iter().position(|&byte| byte == b'?');
+                if e + 1 < length && question.is_some_and(|question| e < question) {
+                    (host_follows, start, has_port) = parse_port(e)?;
+                } else if starts_with_slashes {
+                    (host_follows, start) = (true, 2);
+                }
+            } else if e + 1 == length {
+                url.scheme = Some(&value[..e]);
+                return Some(url);
+            } else if value[e + 1] != b'/' {
+                let mut p = e + 1;
+                while p < length && value[p].is_ascii_digit() {
+                    p += 1;
+                }
+                if (p == length || value[p] == b'/') && p - e < 7 {
+                    (host_follows, start, has_port) = parse_port(e)?;
+                } else {
+                    url.scheme = Some(&value[..e]);
+                    return Some(url);
+                }
+            } else {
+                url.scheme = Some(&value[..e]);
+                if e + 2 < length && value[e + 2] == b'/' {
+                    start = e + 3;
+                    if value[..e].eq_ignore_ascii_case(b"file") && e + 3 < length && value[e + 3] == b'/' {
+                        return Some(url);
+                    }
+                    host_follows = true;
+                }
+            }
+        }
+        None => {
+            if starts_with_slashes {
+                (host_follows, start) = (true, 2);
+            }
+        }
+    }
+
+    if !host_follows {
+        return Some(url);
+    }
+
+    let end = start + strcspn(value, b"/?#", start);
+    if let Some(at) = value[start..end].iter().rposition(|&byte| byte == b'@') {
+        let userinfo = &value[start..start + at];
+        match userinfo.iter().position(|&byte| byte == b':') {
+            Some(colon) => {
+                url.user = Some(&userinfo[..colon]);
+                url.pass = Some(&userinfo[colon + 1..]);
+            }
+            None => url.user = Some(userinfo),
+        }
+        start += at + 1;
+    }
+
+    let mut host_end = end;
+    let bracketed = start < length && value[start] == b'[' && end > 0 && value[end - 1] == b']';
+    if !bracketed && let Some(colon) = value[start..end].iter().rposition(|&byte| byte == b':') {
+        host_end = start + colon;
+        if !has_port {
+            let digits = &value[host_end + 1..end];
+            if digits.len() > 5 {
+                return None;
+            }
+            if !digits.is_empty() {
+                let port: u32 = std::str::from_utf8(digits).ok()?.parse().ok()?;
+                if port > 65535 {
+                    return None;
+                }
+            }
+        }
+    }
+    if host_end <= start {
+        return None;
+    }
+    url.host = Some(&value[start..host_end]);
+    Some(url)
+}
+
+/// php-src's `_php_filter_validate_domain` with `FILTER_FLAG_HOSTNAME`.
+fn is_valid_hostname(host: &[u8]) -> bool {
+    let host = host.strip_suffix(b".").unwrap_or(host);
+    if host.is_empty() || host.len() > 253 || !host[0].is_ascii_alphanumeric() {
+        return false;
+    }
+    let mut label = 1;
+    for (index, &byte) in host.iter().enumerate() {
+        let last = index == host.len() - 1;
+        if byte == b'.' {
+            if last
+                || host[index + 1] == b'.'
+                || !host[index - 1].is_ascii_alphanumeric()
+                || !host[index + 1].is_ascii_alphanumeric()
+            {
+                return false;
+            }
+            label = 1;
+            continue;
+        }
+        if label > 63 || !byte.is_ascii_alphanumeric() && (byte != b'-' || last) {
+            return false;
+        }
+        label += 1;
+    }
+    true
+}
+
+/// php-src's `is_userinfo_valid`.
+fn is_valid_userinfo(value: &[u8]) -> bool {
+    let mut index = 0;
+    while index < value.len() {
+        let byte = value[index];
+        if byte.is_ascii_alphanumeric() || b"-._~!$&'()*+,;=:".contains(&byte) {
+            index += 1;
+        } else if byte == b'%'
+            && index + 2 < value.len()
+            && value[index + 1].is_ascii_hexdigit()
+            && value[index + 2].is_ascii_hexdigit()
+        {
+            index += 3;
+        } else {
+            return false;
+        }
+    }
+    true
 }
 
 #[cfg(test)]

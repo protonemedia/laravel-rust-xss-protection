@@ -1388,5 +1388,30 @@
   "input": "{{ not jinja here }}",
   "php_output": "{{ not jinja here }}",
   "xss_found": false
+ },
+ {
+  "input": "a < b\nsecond line",
+  "php_output": "a < b\nsecond line",
+  "xss_found": false
+ },
+ {
+  "input": "x < y\tz",
+  "php_output": "x < y\tz",
+  "xss_found": false
+ },
+ {
+  "input": "Prices < 5 EUR\nThanks",
+  "php_output": "Prices < 5 EUR\nThanks",
+  "xss_found": false
+ },
+ {
+  "input": "if a < b {\n\treturn\n}",
+  "php_output": "if a &lt; b {\n\treturn\n}",
+  "xss_found": true
+ },
+ {
+  "input": "5 > 3, \"quotes\" and 'apostrophes', Tom & Jerry\nnew line\ttab",
+  "php_output": "5 > 3, \"quotes\" and 'apostrophes', Tom & Jerry\nnew line\ttab",
+  "xss_found": false
  }
 ]
