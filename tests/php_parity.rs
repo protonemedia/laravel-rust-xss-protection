@@ -17,7 +17,7 @@ use xss_protection::{MaliciousInputFound, TemplateTags, XssCleanInput, XssProtec
 /// Cases where the frameworks differ by design, with the docs page that says so.
 const KNOWN_DIFFERENCES: [(&str, &str); 1] = [(
     "password fields",
-    "Laravel Rust leaves the top-level password fields alone (docs/usage/skipping.md)",
+    "Laravel Rust leaves the top-level password fields alone (https://protone.media/open-source-docs/laravel-xss-protection/usage/skipping)",
 )];
 
 /// The query parameters the fixture sends.

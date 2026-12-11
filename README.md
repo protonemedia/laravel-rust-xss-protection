@@ -5,7 +5,7 @@
 
 XSS Protection for Laravel Rust is middleware that protects your application against cross-site scripting (XSS). It sanitizes request input with the cleaning rules of voku/anti-xss, and it strips template tags such as `{{ name }}` from input as well.
 
-The package supports Laravel PHP and Laravel Rust. This repository holds the Laravel Rust crate, `laravel-xss-protection`. The Laravel PHP package is [`protonemedia/laravel-xss-protection`](https://github.com/protonemedia/laravel-xss-protection).
+The package supports Laravel PHP, Laravel Rust, and Laravel Go. This repository holds the Laravel Rust crate, `laravel-xss-protection`. The Laravel PHP package is [`protonemedia/laravel-xss-protection`](https://github.com/protonemedia/laravel-xss-protection), which also holds the docs, and the Laravel Go module is [`protonemedia/laravel-go-xss-protection`](https://github.com/protonemedia/laravel-go-xss-protection).
 
 You may find the documentation at [https://protone.media/open-source-docs/laravel-xss-protection](https://protone.media/open-source-docs/laravel-xss-protection).
 
