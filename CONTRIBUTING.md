@@ -45,20 +45,19 @@ cargo fmt --check
 cargo clippy --locked --all-targets --all-features -- -D warnings
 RUSTDOCFLAGS="-D warnings" cargo doc --locked --no-deps --all-features
 cargo test --locked --all-features --no-fail-fast
-pnpm install --frozen-lockfile && pnpm docs:build
 ```
 
 - **Add tests!** - Your patch won't be accepted if it doesn't have tests.
 
 - **Document every public item** - The `missing_docs` lint requires a doc comment on every public item, and every public type implements `Debug`. Keep secrets, such as password fields, out of `Debug` output.
 
-- **Keep the guide's examples compiling** - The test suite compiles every Rust example in `docs/`. A line that starts with `# ` compiles with the example but is hidden on the docs site, so use it to define values the example needs instead of leaving the example uncompiled.
+- **Keep the guide's examples compiling** - The docs live in [`protonemedia/laravel-xss-protection`](https://github.com/protonemedia/laravel-xss-protection), whose CI compiles every Rust example in them against the published crate. A line that starts with `# ` compiles with the example but is hidden on the docs site, so use it to define values the example needs instead of leaving the example uncompiled.
 
 - **Keep parity with the Laravel PHP package** - `tests/php_parity.rs` replays requests that `scripts/record-php-middleware.php` recorded from the PHP middleware. After you change behaviour that both frameworks share, record the fixture again with `php scripts/record-php-middleware.php /path/to/laravel-xss-protection > tests/fixtures/php_middleware.json`, using a checkout with its Composer dependencies installed. Add a deliberate difference to `KNOWN_DIFFERENCES`, along with the docs page that explains it. `tests/fixtures/voku_corpus.json` and `tests/fixtures/benign.json` hold what voku/anti-xss returns on PHP. Record them again with `scripts/record-voku-corpus.php` when the crate follows a newer voku/anti-xss release.
 
 - **Check that the tests can fail** - `python3 scripts/check-mutations.py` breaks one behaviour at a time, runs the tests and restores the file. Every mutation should be reported as killed, except the ones marked equivalent. Add a mutation when you add a behaviour, and a test when one survives.
 
-- **Document any change in behaviour** - Make sure the `README.md`, the pages in `docs/` and the `CHANGELOG.md` are kept up-to-date.
+- **Document any change in behaviour** - Make sure the `README.md`, the `CHANGELOG.md` and the docs in `protonemedia/laravel-xss-protection` are kept up-to-date.
 
 - **Consider our release cycle** - We try to follow [SemVer v2.0.0](https://semver.org/). Randomly breaking public APIs is not an option. The crate supports every `laravel-rust` 0.3 release, and CI tests the lowest and newest of them.
 
