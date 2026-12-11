@@ -10,7 +10,7 @@ description: The PHP and Laravel versions, and the Rust and Laravel Rust version
 | Language | PHP 8.3 through 8.x | Rust 1.99 and higher, edition 2024 |
 | Framework | Laravel 12.40 or later in 12.x, or 13.x | Laravel Rust 0.3 |
 | Package | `protonemedia/laravel-xss-protection` | `laravel-xss-protection` |
-| Cleaning rules | [voku/anti-xss](https://github.com/voku/anti-xss) `~4.1.42` | [voku/anti-xss](https://github.com/voku/anti-xss) 4.1.42, built into the crate |
+| Cleaning rules | [voku/anti-xss](https://github.com/voku/anti-xss) `~4.1.50` | [voku/anti-xss](https://github.com/voku/anti-xss) 4.1.50, built into the crate |
 
 ## Release Status {#beta}
 

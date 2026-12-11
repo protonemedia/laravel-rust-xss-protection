@@ -1,4 +1,4 @@
-//! Data tables generated from PHP 8.5.13, voku/anti-xss 4.1.42 and voku/portable-utf8.
+//! Data tables generated from PHP 8.5.13, voku/anti-xss 4.1.50 and voku/portable-utf8.
 //! Don't edit by hand.
 
 /// Named HTML5 entities (without `&` and `;`) that PHP's `html_entity_decode(.., ENT_QUOTES | ENT_HTML5)` decodes, sorted by name.

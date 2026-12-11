@@ -46,6 +46,16 @@ MUTATIONS = [
      "if PASSWORD_FIELDS.contains(&key.as_str()) {", "if false && PASSWORD_FIELDS.contains(&key.as_str()) {"),
     ("clean() ignores allow_template_tags", "src/lib.rs",
      "let template_tags = (!section.allow_template_tags).then_some(&section.template_tags);", "let template_tags = Some(&section.template_tags);"),
+    ("unknown event handlers kept", "src/anti_xss/mod.rs",
+     "if !value.contains('<') || !EVENT_HANDLER_QUICK_CHECK.is_match(value) {", "if true || !EVENT_HANDLER_QUICK_CHECK.is_match(value) {"),
+    ("namespaced scripts kept", "src/anti_xss/mod.rs",
+     "(?:%3C|¼|<)\\s*(?:[\\p{L}_][\\p{L}\\p{N}_.-]*:)?script", "(?:%3C|¼|<)\\s*script"),
+    ("ISO-2022-JP escapes ignored", "src/anti_xss/mod.rs",
+     "if input.contains(\"\\x1B(\") || input.contains(\"\\x1B$\") {", "if false {"),
+    ("prose after a colon removed", "src/anti_xss/mod.rs",
+     "find(|&end| !is_prose_after_colon(&value[end..]))", "find(|_| true)"),
+    ("text after a less-than sign before a line break encoded", "src/anti_xss/mod.rs",
+     "]+[\\p{{L}}\\d\\s]*\\n?\\z", "]+\\p{{L}}*\\s*\\n?\\z"),
 ]
 
 env = dict(os.environ, PATH=os.path.expanduser("~/.cargo/bin") + ":" + os.environ["PATH"], RUSTFLAGS="-A warnings")

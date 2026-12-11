@@ -63,6 +63,43 @@ fn encoded_attacks_are_decoded_and_removed() {
     }
 }
 
+/// The rules voku/anti-xss added up to 4.1.50, with what PHP returns.
+#[test]
+fn the_cleaner_follows_vokus_newer_rules() {
+    let anti_xss = AntiXss::new();
+
+    for (input, expected, xss_found) in [
+        // Every `on...` attribute, also events that aren't on voku's list.
+        (r#"<div ongesturestart="alert(1)">x</div>"#, "<div >x</div>", true),
+        // A script with an XML namespace prefix runs on XHTML pages.
+        ("<x:script>alert(1)</x:script>", "", true),
+        // Browsers decoding ISO-2022-JP drop the escape sequence, which makes this `<script>`.
+        ("<scr\x1B(Bipt>", "<scr(Bipt>", true),
+        // Browsers drop tabs in URLs, so this is `data:`.
+        (
+            "<a href=\"da\tta:text/html;base64,PHNjcmlwdD4=\">x</a>",
+            r#"<a href="PHNjcmlwdD4=">x</a>"#,
+            true,
+        ),
+        ("javascript&colon;alert(1)", "(1)", true),
+        ("JavaScript: The Good Parts", "JavaScript: The Good Parts", false),
+        (
+            r#"<div data-onclick="example" class="onboarding">x</div>"#,
+            r#"<div data-onclick="example" class="onboarding">x</div>"#,
+            false,
+        ),
+        ("<o:Title>Report</o:Title>", "<o:Title>Report</o:Title>", false),
+        ("a < b\nsecond line", "a < b\nsecond line", false),
+    ] {
+        let cleaned = anti_xss.inspect(input);
+        assert_eq!(
+            (cleaned.output.as_str(), cleaned.xss_found),
+            (expected, xss_found),
+            "{input:?}"
+        );
+    }
+}
+
 #[test]
 fn the_builder_takes_vokus_options() {
     let anti_xss = AntiXss::new()
