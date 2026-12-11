@@ -795,3 +795,114 @@ async fn malicious_query_parameters_count_as_malicious_input(app: Application) {
             && event.sanitized_input["safe"] == "hello"
     });
 }
+
+/// Records the messages of warnings logged while it's the default subscriber.
+#[derive(Clone, Default)]
+struct Warnings(Arc<Mutex<Vec<String>>>);
+
+impl Warnings {
+    fn count(&self, needle: &str) -> usize {
+        self.0
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|warning| warning.contains(needle))
+            .count()
+    }
+}
+
+impl tracing::Subscriber for Warnings {
+    fn enabled(&self, metadata: &tracing::Metadata<'_>) -> bool {
+        *metadata.level() <= tracing::Level::WARN
+    }
+
+    fn new_span(&self, _: &tracing::span::Attributes<'_>) -> tracing::span::Id {
+        tracing::span::Id::from_u64(1)
+    }
+
+    fn record(&self, _: &tracing::span::Id, _: &tracing::span::Record<'_>) {}
+
+    fn record_follows_from(&self, _: &tracing::span::Id, _: &tracing::span::Id) {}
+
+    fn event(&self, event: &tracing::Event<'_>) {
+        struct Message(String);
+        impl tracing::field::Visit for Message {
+            fn record_debug(&mut self, field: &tracing::field::Field, value: &dyn std::fmt::Debug) {
+                self.0.push_str(&format!(" {}={value:?}", field.name()));
+            }
+        }
+        let mut message = Message(String::new());
+        event.record(&mut message);
+        self.0.lock().unwrap().push(message.0);
+    }
+
+    fn enter(&self, _: &tracing::span::Id) {}
+
+    fn exit(&self, _: &tracing::span::Id) {}
+}
+
+#[laravel::test]
+async fn a_registration_after_another_one_is_reported_once_per_route() {
+    let warnings = Warnings::default();
+    let _guard = tracing::subscriber::set_default(warnings.clone());
+
+    let app = Application::configure()
+        .for_testing(env!("CARGO_MANIFEST_DIR"))
+        .with_middleware(|middleware, _| {
+            middleware.api(|api| {
+                api.append(XssCleanInput::new());
+            });
+        })
+        .with_routing(|routing, _| {
+            routing.api(|route: &mut Router| {
+                route.post("/echo", echo);
+                route
+                    .post("/stacked", echo)
+                    .middleware(XssCleanInput::except(["allow"]));
+                route
+                    .post("/own", echo)
+                    .without_middleware::<XssCleanInput>()
+                    .middleware(XssCleanInput::except(["allow"]));
+            });
+        })
+        .create();
+
+    app.post("/api/echo")
+        .json(json!({ "allow": MALICIOUS }))
+        .await
+        .assert_json_path("input.allow", Value::Null);
+    app.post("/api/own")
+        .json(json!({ "allow": MALICIOUS, "key": MALICIOUS }))
+        .await
+        .assert_json_path("input.allow", MALICIOUS)
+        .assert_json_path("input.key", Value::Null);
+    assert_eq!(warnings.count("an earlier XssCleanInput"), 0);
+
+    for _ in 0..2 {
+        app.post("/api/stacked")
+            .json(json!({ "allow": MALICIOUS }))
+            .await
+            .assert_json_path("input.allow", Value::Null);
+    }
+    assert_eq!(warnings.count("an earlier XssCleanInput"), 1);
+    assert_eq!(warnings.count("route=/api/stacked"), 1);
+
+    let global = Application::configure()
+        .for_testing(env!("CARGO_MANIFEST_DIR"))
+        .with_middleware(|middleware, _| {
+            middleware.append(XssCleanInput::new());
+        })
+        .with_routing(|routing, _| {
+            routing.api(|route: &mut Router| {
+                route.post("/global", echo).middleware(XssCleanInput::except(["allow"]));
+            });
+        })
+        .create();
+
+    global
+        .post("/api/global")
+        .json(json!({ "allow": MALICIOUS }))
+        .await
+        .assert_json_path("input.allow", Value::Null);
+    assert_eq!(warnings.count("route=/api/global"), 1);
+}

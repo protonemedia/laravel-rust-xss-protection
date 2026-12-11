@@ -28,11 +28,11 @@ http-body-util = "0.1"
 multer = "3"
 regex = "1"
 serde_json = "1"
+tracing = "0.1"
 
 [dev-dependencies]
 serde_json = "1"
 serde = { version = "1", features = ["derive"] }
-tracing = "0.1"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 
 # The cleaner's patterns are large; optimizing the regex crates keeps debug builds and tests fast.
