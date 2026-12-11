@@ -20,7 +20,7 @@ all-features = true
 name = "xss_protection"
 
 [dependencies]
-laravel = { package = "laravel-rust", version = "0.1", default-features = false }
+laravel = { package = "laravel-rust", version = "0.3", default-features = false }
 fancy-regex = "0.16"
 form_urlencoded = "1"
 futures-util = "0.3"

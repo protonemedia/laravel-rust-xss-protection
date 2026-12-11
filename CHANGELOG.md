@@ -2,6 +2,10 @@
 
 All notable changes to `laravel-xss-protection` will be documented in this file.
 
+## Unreleased
+
+- Require Laravel Rust 0.3. Applications on Laravel Rust 0.1 should stay on 0.1.0-beta.5.
+
 ## 0.1.0-beta.5 - 2026-12-02
 
 - Name `protonemedia/laravel-xss-protection` in the crate description. The middleware behaves as in 0.1.0-beta.4.
