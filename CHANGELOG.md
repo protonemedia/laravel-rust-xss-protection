@@ -4,6 +4,8 @@ All notable changes to `laravel-xss-protection` will be documented in this file.
 
 ## Unreleased
 
+## 0.2.0-beta.1 - 2026-12-11
+
 - Require Laravel Rust 0.3. Applications on Laravel Rust 0.1 should stay on 0.1.0-beta.5.
 
 ## 0.1.0-beta.5 - 2026-12-02
