@@ -2,7 +2,7 @@
 
 All notable changes to `laravel-xss-protection` will be documented in this file.
 
-## Unreleased
+## 0.2.0-beta.2 - 2026-12-11
 
 - Follow the cleaning rules of voku/anti-xss 4.1.50, which Laravel PHP requires since 1.13.0. The cleaner removes every `on...` event handler attribute, also events that aren't on voku's list, treats namespaced tags such as `<x:script>` as scripts, reports ISO-2022-JP escape sequences, and leaves text such as `a < b` before a line break and `JavaScript: The Good Parts` alone.
 
