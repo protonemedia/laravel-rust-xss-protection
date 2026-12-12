@@ -49,6 +49,11 @@ pub(crate) const PASSWORD_FIELDS: [&str; 3] = ["password", "password_confirmatio
 /// }
 /// ```
 ///
+/// A registration on a route runs after a global or group registration, on input that one already
+/// cleaned, and logs a warning the first time that happens on each route. To give a route settings
+/// of its own, exclude the group's registration with `without_middleware::<XssCleanInput>()` before
+/// adding the route's.
+///
 /// Like `TrimStrings`, the middleware transforms loaded input immediately and later input as it
 /// is read. It reads the body before the handler only when it must act
 /// first: to reject the request, to dispatch [`MaliciousInputFound`], to run a
@@ -232,11 +237,43 @@ impl fmt::Debug for XssCleanInput {
     }
 }
 
+/// Marks a request that a registration of the middleware already cleaned.
+#[derive(Debug, Clone, Copy)]
+struct Cleaned;
+
+/// The routes [`warn_when_stacked`] has warned about.
+static WARNED_ROUTES: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+/// Warns once per route that a second registration runs on input that an earlier one already
+/// cleaned, so the later registration's settings can't keep what the earlier one removed.
+fn warn_when_stacked(request: &Request) {
+    let route = request
+        .current_route()
+        .map_or_else(|| request.path().to_owned(), |route| route.uri().to_owned());
+    let key = format!("{} {route}", request.method());
+    {
+        let mut warned = WARNED_ROUTES.lock().unwrap_or_else(PoisonError::into_inner);
+        if warned.contains(&key) {
+            return;
+        }
+        warned.push(key);
+    }
+
+    tracing::warn!(
+        route = %route,
+        "xss_protection: an earlier XssCleanInput cleaned the input before this route's own XssCleanInput, so the route's settings can't keep what the earlier one removed. Exclude the earlier registration with without_middleware::<XssCleanInput>(), or register the middleware in the web or api group instead of the global middleware."
+    );
+}
+
 impl Middleware for XssCleanInput {
     async fn handle(&self, mut request: Request, next: Next) -> laravel::Result<Response> {
+        if request.extension::<Cleaned>().is_some() {
+            warn_when_stacked(&request);
+        }
         if self.skip_when.iter().any(|skip| skip(&request)) {
             return Ok(next.run(request).await);
         }
+        request.extensions_mut().insert(Cleaned);
 
         let config = laravel::config().get::<XssProtection>().cloned().unwrap_or_default();
         let options = self.options(&config);
