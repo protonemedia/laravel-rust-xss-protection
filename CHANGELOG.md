@@ -4,6 +4,8 @@ All notable changes to `laravel-xss-protection` will be documented in this file.
 
 ## Unreleased
 
+## 0.3.0-beta.1 - 2026-12-22
+
 - Require Laravel Rust 0.5. Applications on Laravel Rust 0.3 should stay on 0.2.0-beta.2.
 - Log a warning the first time a registration of `XssCleanInput` runs on a request that an earlier registration already cleaned, such as a route's own registration after a global or group one. The docs show how to give a route its own settings with `without_middleware::<XssCleanInput>()`.
 
